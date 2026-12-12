@@ -9,7 +9,7 @@
 #define LOG_TAG "zomdroid-jni"
 
 
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_com_udarmolota_syxdroid_GameLauncher_startGame(JNIEnv *env, jobject clazz, jstring j_game_dir_path, jstring j_library_dir_path, jobjectArray j_jvm_args, jstring j_main_class_name, jobjectArray j_args) {
      JavaVM* jvm = NULL;
      (*env)->GetJavaVM(env, &jvm);
@@ -43,7 +43,7 @@ Java_com_udarmolota_syxdroid_GameLauncher_startGame(JNIEnv *env, jobject clazz, 
         }
     }
 
-    zomdroid_start_game(game_dir_path, library_dir_path, jvm_argc, (const char **) jvm_argv,
+    int result = zomdroid_start_game(game_dir_path, library_dir_path, jvm_argc, (const char **) jvm_argv,
                         main_class_name, argc,
                         (const char **) argv);
 
@@ -64,6 +64,7 @@ Java_com_udarmolota_syxdroid_GameLauncher_startGame(JNIEnv *env, jobject clazz, 
         }
         free(jvm_argv);
     }
+    return result;
 }
 
 JNIEXPORT jlong JNICALL

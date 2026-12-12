@@ -5,7 +5,8 @@
 
 void zomdroid_set_art_vm(void* vm);
 
-void zomdroid_start_game(const char* game_dir_path, const char* library_dir_path, int jvm_argc,
+/* 0 once the game ran, 1 when no JVM could be started (see create_jvm_and_launch_main). */
+int zomdroid_start_game(const char* game_dir_path, const char* library_dir_path, int jvm_argc,
                          const char** jvm_argv, const char* main_class_name, int argc, const char** argv);
 
 void zomdroid_deinit();

@@ -200,11 +200,16 @@ _Noreturn void handle_abort() {
     _exit(1);
 }
 
-static void create_jvm_and_launch_main(int jvm_argc, const char** jvm_argv, const char* main_class_name, int argc, const char** argv) {
+/*
+ * Returns 0 once the game's main has run (or failed inside the JVM), and 1 when there is no JVM at
+ * all: libjvm could not be loaded or JNI_CreateJavaVM refused, typically over a bad JVM argument
+ * from the instance settings. The JVM prints its reason to stdout first, which is in native.log.
+ */
+static int create_jvm_and_launch_main(int jvm_argc, const char** jvm_argv, const char* main_class_name, int argc, const char** argv) {
     void* libjvm = linkernsbypass_namespace_dlopen("libjvm.so", RTLD_GLOBAL, zomdroid_ns);
     if (libjvm == NULL) {
         LOGE("%s", dlerror());
-        return;
+        return 1;
     }
 
     jint(*JNI_CreateJavaVM)(JavaVM**, void**, void*) = dlsym(libjvm, "JNI_CreateJavaVM");
@@ -226,14 +231,14 @@ static void create_jvm_and_launch_main(int jvm_argc, const char** jvm_argv, cons
     jint res = JNI_CreateJavaVM(&jvm, (void**)&env, &vm_args);
     if (res != JNI_OK) {
         LOGE("Failed to create JVM, error code: %d", res);
-        return;
+        return 1;
     }
 
     jvmtiEnv* jvmtiEnv = NULL;
     res = (*jvm)->GetEnv(jvm, (void**)&jvmtiEnv, JVMTI_VERSION_11);
     if (res != JNI_OK) {
         LOGE("Failed to create JVM TI connection, error code: %d", res);
-        return;
+        return 0;
     }
     g_zomdroid_jvmti_env = jvmtiEnv;
 
@@ -316,7 +321,7 @@ static void create_jvm_and_launch_main(int jvm_argc, const char** jvm_argv, cons
     }
 
     LOGW("JNI: leaving create_jvm_and_launch_main() WITHOUT DestroyJavaVM");
-
+    return 0;
 }
 
 static int init_zomdroid_namespace(const char* ld_library_path) {
@@ -440,7 +445,7 @@ static void install_crash_handler(const char* game_dir_path) {
     LOGI("crash handler installed (SIGBUS/SIGILL/SIGFPE) -> %s ; SIGSEGV left to debuggerd", g_crash_path);
 }
 
-void zomdroid_start_game(const char* game_dir_path, const char* library_dir_path, int jvm_argc,
+int zomdroid_start_game(const char* game_dir_path, const char* library_dir_path, int jvm_argc,
                          const char** jvm_argv, const char* main_class_name, int argc, const char** argv) {
 
     signal(SIGABRT, handle_abort);
@@ -461,12 +466,12 @@ void zomdroid_start_game(const char* game_dir_path, const char* library_dir_path
 
     if (init_zomdroid_namespace(library_dir_path) != 0) {
         LOGE("Failed to initialize zomdroid namespace");
-        return;
+        return 1;
     }
 
     if (chdir(game_dir_path) != 0) {
         LOGE("Failed to change cwd with error: %s", strerror(errno));
-        return;
+        return 1;
     }
 
     // We keep our SIGABRT dialog; reset every other handler to its default.
@@ -485,7 +490,7 @@ void zomdroid_start_game(const char* game_dir_path, const char* library_dir_path
     // -> crash.txt. SIGSEGV is intentionally left to debuggerd (see above).
     install_crash_handler(game_dir_path);
 
-    create_jvm_and_launch_main(jvm_argc, jvm_argv, main_class_name, argc, argv);
+    return create_jvm_and_launch_main(jvm_argc, jvm_argv, main_class_name, argc, argv);
 }
 
 

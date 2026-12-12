@@ -51,24 +51,24 @@ import java.util.regex.Pattern;
  *       (assets/workshop/modio-buttons.js); a queued mod's file link is read from its own page,
  *       loaded out of sight, since lists do not show it. The link is mod.io's public file URL
  *       (g-1199.modapi.io/.../files/N/download), which needs no key.</li>
- *   <li><b>Steam Workshop</b> (as in RimDroid): Steam's Workshop pages. Downloading from there needs
- *       the player's Steam sign-in (Songs of Syx's Workshop is not open to anonymous accounts), and
- *       Steam does not answer JavaSteam's look-ups of Songs of Syx items (2026-11-16), so for now it
- *       is for browsing only: {@link #STEAM_DOWNLOAD} keeps the queue and its buttons off. With it on,
- *       every card gets a download button (assets/workshop/queue-buttons.js) and the queue goes to the
- *       Game page, which signs in and downloads.</li>
+ *   <li><b>Steam Workshop</b>: Steam's Workshop pages. On a mod's page the corner Download fetches
+ *       it with no Steam sign-in ({@link com.udarmolota.syxdroid.SteamWorkshopAnon}, from OxyDroid,
+ *       2026-11-24) into Download/SyxDroid, in the background like mod.io's. The old signed-in queue
+ *       ({@link #STEAM_DOWNLOAD}: a button on every card, the queue going to the Game page) stays
+ *       off: JavaSteam's DepotDownloader skips every normal mod.</li>
  * </ul>
  */
 public class WorkshopFragment extends Fragment implements com.udarmolota.syxdroid.ModDownloads.Listener {
     private static final String STEAM_URL = "https://steamcommunity.com/app/1162750/workshop/";
     private static final String MODIO_URL = "https://mod.io/g/songsofsyx";
-    /** Steam Workshop downloads: off until Steam answers our item look-ups (see the class note). */
+    /** The signed-in Steam queue (card buttons, Download (N) to the Game page): off, see the class note. */
     private static final boolean STEAM_DOWNLOAD = false;
     /**
-     * The mod.io / Steam Workshop switch at the top. Hidden while Steam downloads are off: a Steam tab
-     * that looks like a store but cannot download anything only confused players (2026-11-17).
+     * The mod.io / Steam Workshop switch at the top. It was hidden from 2026-11-17 while Steam could
+     * not download anything (a store you cannot take from only confused players); back since the
+     * anonymous Workshop download (2026-11-24).
      */
-    private static final boolean STEAM_TAB = STEAM_DOWNLOAD;
+    private static final boolean STEAM_TAB = true;
     /**
      * mod.io queue (the down-arrow buttons on mod cards and Download (N)): off. Lists carry no file
      * link, so each queued mod's page has to be opened to read it, and that look-up kept failing,
@@ -139,7 +139,7 @@ public class WorkshopFragment extends Fragment implements com.udarmolota.syxdroi
         btnQueue = v.findViewById(R.id.btn_workshop_queue);
         btnDownload = v.findViewById(R.id.btn_workshop_download);
         fabDownload = v.findViewById(R.id.fab_workshop_download);
-        fabDownload.setOnClickListener(x -> downloadCurrentModio());
+        fabDownload.setOnClickListener(x -> { if (modio) downloadCurrentModio(); else downloadCurrentSteam(); });
         offline = v.findViewById(R.id.ll_workshop_offline);
         tvStatus = v.findViewById(R.id.tv_workshop_status);
         v.findViewById(R.id.btn_workshop_retry).setOnClickListener(x -> {
@@ -337,6 +337,14 @@ public class WorkshopFragment extends Fragment implements com.udarmolota.syxdroi
             }
             queueDownload(url, web.getSettings().getUserAgentString(), name);
         });
+    }
+
+    /** The corner Download on a Steam Workshop item: fetched with no sign-in, in the background. */
+    private void downloadCurrentSteam() {
+        if (currentId <= 0) return;
+        String name = currentTitle != null ? currentTitle : getString(R.string.workshop_item_id, currentId);
+        com.udarmolota.syxdroid.ModDownloads.get().addWorkshop(requireContext(), currentId, name);
+        Toast.makeText(requireContext(), getString(R.string.moddl_queued, name), Toast.LENGTH_SHORT).show();
     }
 
     /** The value of a string result of evaluateJavascript, or null. */
@@ -630,10 +638,15 @@ public class WorkshopFragment extends Fragment implements com.udarmolota.syxdroi
             return;
         }
         if (!STEAM_DOWNLOAD) {
-            // Steam: browsing only for now
-            tvItem.setText(R.string.workshop_steam_later);
+            // Steam: the corner Download on a mod's page, no queue
             btnQueue.setVisibility(View.GONE);
             btnDownload.setVisibility(View.GONE);
+            if (currentId > 0) {
+                tvItem.setText(currentTitle != null ? currentTitle : getString(R.string.workshop_item_id, currentId));
+                fabDownload.setVisibility(View.VISIBLE);
+            } else {
+                tvItem.setText(R.string.workshop_steam_hint);
+            }
             return;
         }
         btnDownload.setVisibility(View.VISIBLE);

@@ -382,7 +382,6 @@ public class SettingsFragment extends Fragment {
             public void afterTextChanged(Editable s) {
                 String args = s.toString().trim();
                 settings.setJvmArgs(args);
-                binding.settingsJargsApplyB42Btn.setEnabled(!isBuild42SetApplied(args));
             }
         });
 
@@ -391,16 +390,6 @@ public class SettingsFragment extends Fragment {
                 binding.settingsJargsEt.setText(LauncherPreferences.DEFAULT_JVM_ARGS));
         binding.settingsJargsClearBtn.setOnClickListener(v ->
                 binding.settingsJargsEt.setText(""));
-        // Replaces the whole field rather than appending: the Build 42 set carries its own -Xmx and
-        // GC thread counts, so appending it to existing args would leave two conflicting -Xmx in
-        // one line — and a log we would then have to untangle.
-        binding.settingsJargsApplyB42Btn.setOnClickListener(v -> {
-            String updated = LauncherPreferences.BUILD_42_JVM_ARGS;
-            binding.settingsJargsEt.setText(updated);
-            binding.settingsJargsEt.setSelection(updated.length());
-        });
-        binding.settingsJargsApplyB42Btn.setEnabled(
-                !isBuild42SetApplied(binding.settingsJargsEt.getText().toString()));
 
         // Enviroment variables
         binding.settingsEnvVarsEt.setText(settings.getEnvVars());
@@ -454,8 +443,6 @@ public class SettingsFragment extends Fragment {
                     .show();
         });
         // The "?" next to a title opens the long explanation; the line under the title stays short.
-        binding.settingsJargsB42Info.setOnClickListener(v ->
-                showHelp(R.string.settings_jvm_args_b42_preset_title, R.string.settings_jvm_args_b42_recommendation));
         binding.settingsTextureCompressionInfo.setOnClickListener(v ->
                 showHelp(R.string.settings_texture_compression, R.string.settings_texture_compression_hint));
 
@@ -515,18 +502,6 @@ public class SettingsFragment extends Fragment {
                     ? R.drawable.mt_icon_expand_more
                     : R.drawable.mt_icon_expand_less);
         });
-    }
-
-    // True when the field already holds the Build 42 set, so the button can grey itself out.
-    // Whitespace-insensitive but order-sensitive: the button writes one exact string, and a user
-    // who has since rearranged the flags is better served by an enabled button than by a guess.
-    private static boolean isBuild42SetApplied(String args) {
-        if (args == null) return false;
-        return normalizeArgs(args).equals(normalizeArgs(LauncherPreferences.BUILD_42_JVM_ARGS));
-    }
-
-    private static String normalizeArgs(String args) {
-        return args.trim().replaceAll("\\s+", " ");
     }
 
     // ---- Texture shrink presets (LIBGL_SHRINK) ----

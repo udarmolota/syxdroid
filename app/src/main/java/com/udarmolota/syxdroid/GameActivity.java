@@ -243,11 +243,13 @@ public class GameActivity extends AppCompatActivity implements GamepadManager.Ga
 
                 if (!isGameStarted) {
                     Thread thread = new Thread(() -> {
+                        boolean started;
                         try {
-                            GameLauncher.launch(gameInstance);
+                            started = GameLauncher.launch(gameInstance);
                         } catch (ErrnoException e) {
                             throw new RuntimeException(e);
                         }
+                        if (!started) showJvmStartError(gameInstance);
                     });
                     thread.start();
                     isGameStarted = true;
@@ -825,6 +827,65 @@ public class GameActivity extends AppCompatActivity implements GamepadManager.Ga
         binding.inputControlsV.setVisibility(View.VISIBLE);
         binding.inputControlsV.applyInputMode(InputControlsView.InputMode.ALL);
       }
+    }
+
+    /**
+     * No JVM could be started, most often over a bad argument in the instance's JVM arguments
+     * (2026-12-12: "-XX:ExplicitGCInvokesConcurrent" without its "+"). Until now the game screen
+     * just stayed black. The JVM's own reason is the last lines of native.log: they are shown, and
+     * OK goes back to the launcher in a fresh process, since a JVM cannot be created twice in one.
+     * Called on the launch thread.
+     */
+    private void showJvmStartError(GameInstance gi) {
+        String reason = jvmErrorLines(new java.io.File(gi.getGamePath(), "native.log"));
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            String message = getString(R.string.jvm_start_failed_message,
+                    reason.isEmpty() ? getString(R.string.jvm_start_failed_no_reason) : reason);
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.jvm_start_failed_title)
+                    .setMessage(message)
+                    .setCancelable(false)
+                    .setPositiveButton(R.string.dialog_button_ok, (d, w) -> backToLauncher())
+                    .show();
+        });
+    }
+
+    /** The JVM's complaint at the end of native.log: its "Error"/"option" lines, at most six. */
+    private static String jvmErrorLines(java.io.File log) {
+        try {
+            Thread.sleep(300);   // native.log is mirrored from stdout every few milliseconds
+        } catch (InterruptedException ignored) {
+        }
+        java.util.ArrayList<String> hits = new java.util.ArrayList<>();
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(log))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                String l = line.trim();
+                if (l.isEmpty() || l.startsWith("[ZMEM]")) continue;
+                String low = l.toLowerCase(java.util.Locale.ROOT);
+                if (low.contains("error") || low.contains("vm option") || low.contains("unrecognized")
+                        || low.contains("invalid") || low.contains("improperly")) {
+                    hits.add(l);
+                }
+            }
+        } catch (java.io.IOException e) {
+            Log.w(LOG_TAG, "cannot read " + log, e);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = Math.max(0, hits.size() - 6); i < hits.size(); i++) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(hits.get(i));
+        }
+        return sb.toString();
+    }
+
+    /** Back to the launcher in a new process: this one has a failed JVM in it. */
+    private void backToLauncher() {
+        // The usual "restart the app" pair: the system starts the launcher again in a new process.
+        startActivity(android.content.Intent.makeRestartActivityTask(
+                new android.content.ComponentName(this, LauncherActivity.class)));
+        Runtime.getRuntime().exit(0);
     }
 
     @Override

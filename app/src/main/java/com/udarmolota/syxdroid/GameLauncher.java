@@ -14,7 +14,12 @@ import java.io.File;
 import java.util.ArrayList;
 
 public class GameLauncher {
-    public static void launch(GameInstance gameInstance) throws ErrnoException {
+    /**
+     * Starts the game's JVM and runs the game; returns when it ends. False when no JVM could be
+     * started at all (most often a bad argument in the instance's JVM arguments): the game never
+     * ran, and the JVM's own reason is in native.log.
+     */
+    public static boolean launch(GameInstance gameInstance) throws ErrnoException {
         // An instance copies its preset once, when it is created. The preset is still moving with
         // every launcher build, so take the current one at each launch and let a fix to the preset
         // reach the instance that already exists.
@@ -254,7 +259,7 @@ public class GameLauncher {
         String ldLibraryPath = AppStorage.requireSingleton().getLibraryPath() + ":/system/lib64:"
                 + javaHomePath + "/lib:" + javaHomePath + "/lib/server:" + gameInstance.getJavaLibraryPath();
         //Log.d("zomdroid-main", ldLibraryPath);
-        GameLauncher.startGame(gameInstance.getGamePath(), ldLibraryPath, jvmArgs.toArray(new String[0]),
+        return 0 == GameLauncher.startGame(gameInstance.getGamePath(), ldLibraryPath, jvmArgs.toArray(new String[0]),
                 gameInstance.getMainClassName(), args.toArray(new String[0]));
     }
 
@@ -274,5 +279,6 @@ public class GameLauncher {
     public static native void destroySurface();
     /** Frames the game has presented so far (glfwSwapBuffers), for the in-game FPS display. */
     public static native long getPresentedFrameCount();
-    static native void startGame(String gameDirPath, String libraryDirPath, String[] jvmArgs, String mainClassName, String[] args);
+    /** 0 once the game ran, 1 when no JVM could be started. */
+    static native int startGame(String gameDirPath, String libraryDirPath, String[] jvmArgs, String mainClassName, String[] args);
 }

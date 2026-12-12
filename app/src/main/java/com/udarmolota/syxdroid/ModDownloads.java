@@ -12,7 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Mods downloaded from the web (mod.io's file links), one after another on a background thread,
+ * Mods downloaded from the web (mod.io's file links, and Steam Workshop items fetched with no sign-in
+ * by {@link SteamWorkshopAnon}), one after another on a background thread,
  * into the phone's Download/SyxDroid folder as ZIPs. Nothing is installed: the player installs them
  * in Mods ("Install ZIP"), so it is always clear what came from where and where it is.
  *
@@ -35,8 +36,11 @@ public final class ModDownloads {
 
     private static final class Job {
         final String url, name, userAgent, cookies;
-        Job(String url, String name, String userAgent, String cookies) {
+        /** A Steam Workshop item (url is then null), or 0. */
+        final long workshopId;
+        Job(String url, String name, String userAgent, String cookies, long workshopId) {
             this.url = url; this.name = name; this.userAgent = userAgent; this.cookies = cookies;
+            this.workshopId = workshopId;
         }
     }
 
@@ -60,8 +64,18 @@ public final class ModDownloads {
 
     /** Adds a download; the first one starts the worker and the notification. */
     public synchronized void add(Context context, String url, String name, String userAgent, String cookies) {
+        enqueue(context, new Job(url, safeName(name), userAgent, cookies, 0));
+    }
+
+    /** Adds a Steam Workshop item, downloaded with no Steam sign-in. */
+    public synchronized void addWorkshop(Context context, long workshopId, String name) {
+        enqueue(context, new Job(null, safeName(name), null, null, workshopId));
+    }
+
+    private void enqueue(Context context, Job job) {
+        String name = job.name;
         app = context.getApplicationContext();
-        queue.add(new Job(url, safeName(name), userAgent, cookies));
+        queue.add(job);
         total++;
         if (worker == null) {
             saved.clear();
@@ -91,6 +105,10 @@ public final class ModDownloads {
                 }
                 index = done() + 1;
                 count = total;
+            }
+            if (job.workshopId > 0) {
+                runWorkshop(job, index, count);
+                continue;
             }
             try {
                 java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(job.url).openConnection();
@@ -125,6 +143,24 @@ public final class ModDownloads {
                 Log.w(TAG, "download failed: " + job.url, e);
                 synchronized (this) { failed.add(job.name + " — " + e.getMessage()); }
             }
+        }
+    }
+
+    private void runWorkshop(Job job, int index, int count) {
+        final int[] last = {-2};
+        try {
+            String file = SteamWorkshopAnon.download(app, job.workshopId, pct -> {
+                if (pct == last[0]) return;
+                last[0] = pct;
+                String s = pct < 0 ? app.getString(R.string.moddl_status_steam, index, count, job.name)
+                        : app.getString(R.string.moddl_status, index, count, job.name, pct);
+                publish(s);
+                DownloadKeepAliveService.update(app, s, pct);
+            });
+            synchronized (this) { saved.add(file); }
+        } catch (Exception e) {
+            Log.w(TAG, "Workshop download failed: " + job.workshopId, e);
+            synchronized (this) { failed.add(job.name + " — " + e.getMessage()); }
         }
     }
 
