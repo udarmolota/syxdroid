@@ -151,6 +151,10 @@ public class GameActivity extends AppCompatActivity implements GamepadManager.Ga
         setUpHud(instanceSettings.getHudMode());
         setUpLoadingMessage();
 
+        // Steam play time: the launcher signed in before starting us (SteamPlaytimeLaunch), if the
+        // player wanted it; from here the session counts as playing.
+        SteamPlaytime.gameStarted();
+
         // Initialize and register GamepadManager for gamepad hotplug and input events
         try {
             gamepadManager = new GamepadManager(this, this);
@@ -639,6 +643,7 @@ public class GameActivity extends AppCompatActivity implements GamepadManager.Ga
     @Override
     protected void onDestroy() {
       super.onDestroy();
+      SteamPlaytime.stop();
       if (perfThread != null) { perfThread.quitSafely(); perfThread = null; perfHandler = null; }
       // Unregister GamepadManager to avoid leaks
       if (gamepadManager != null) {

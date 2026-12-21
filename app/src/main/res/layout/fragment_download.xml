@@ -79,6 +79,54 @@
                         android:maxLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <CheckBox
+                    android:id="@+id/dl_remember_cb"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/steam_session_remember" />
+
+                <!-- A remembered sign-in replaces the fields above; the account name opens what is
+                     kept and Forget. -->
+                <LinearLayout
+                    android:id="@+id/dl_saved_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/steam_session_account_label" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/dl_saved_account_btn"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textAllCaps="false" />
+                </LinearLayout>
+
+                <!-- On by default (as in Zomdroid): the build tested with SyxDroid, not Steam's newest. -->
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/dl_known_good_sw"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:checked="true"
+                    android:text="@string/steam_known_good" />
+
+                <TextView
+                    android:id="@+id/dl_known_good_hint"
+                    style="@style/AppTheme.TransferCardHint"
+                    android:text="@string/steam_known_good_hint" />
+
                 <TextView
                     style="@style/AppTheme.TransferCardHint"
                     android:layout_marginTop="8dp"

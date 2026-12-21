@@ -17,11 +17,6 @@ import in.dragonbra.javasteam.depotdownloader.data.AppItem;
 import in.dragonbra.javasteam.depotdownloader.data.DownloadItem;
 import in.dragonbra.javasteam.depotdownloader.data.UgcItem;
 import in.dragonbra.javasteam.enums.EResult;
-import in.dragonbra.javasteam.steam.authentication.AuthPollResult;
-import in.dragonbra.javasteam.steam.authentication.AuthSessionDetails;
-import in.dragonbra.javasteam.steam.authentication.CredentialsAuthSession;
-import in.dragonbra.javasteam.steam.authentication.IAuthenticator;
-import in.dragonbra.javasteam.steam.authentication.SteamAuthentication;
 import in.dragonbra.javasteam.steam.handlers.steamapps.License;
 import in.dragonbra.javasteam.steam.handlers.steamapps.callback.LicenseListCallback;
 import in.dragonbra.javasteam.steam.handlers.steamuser.LogOnDetails;
@@ -37,10 +32,11 @@ import in.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback;
  * with no PC; instances are then made from that zip like from any other ("+").
  * A trimmed port of RimDroid's SteamDownloadSpike (JavaSteam + its DepotDownloader).
  *
- * <p>Sign-in: the player types their Steam login and password; Steam then asks for approval in the
- * Steam Mobile app (a push), or for a Steam Guard code, which {@link Listener} asks the player for.
- * The password is used for that one sign-in and the session token lives only in memory: nothing is
- * stored. A dropped connection reconnects with the token, without a second approval.
+ * <p>Sign-in ({@link SteamLogin}): a remembered sign-in logs on straight away; otherwise the player's
+ * login and password, approved in the Steam Mobile app (a push) or with a Steam Guard code, which
+ * {@link Listener} asks the player for. The password is used for that one sign-in and never kept;
+ * with "Remember" the token Steam gives is saved encrypted (SteamSessionStore). A dropped
+ * connection reconnects with the token, without a second approval.
  *
  * <p>Download: the Linux depot of app 1162750 on the public branch, newest build. The jar and the
  * data are the same on every platform; Linux is the depot SyxDroid was developed against. The
@@ -57,6 +53,21 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
     /** Songs of Syx's Linux depot (the one with the native Linux launcher; the jar is shared). */
     public static final int SOS_LINUX_DEPOT = 1162755;
     private static final String BRANCH = "public";
+
+    /**
+     * "Latest version tested with SyxDroid" (as in Zomdroid): the Linux manifest known to work, read
+     * at download time from this repository so a newly tested build reaches every launcher without a
+     * release; the built-in one when GitHub cannot be reached. A new game version can change what
+     * SyxDroid adapts (0.71.95 changed the GPU probe and crashed at start, 2026-12-20).
+     */
+    private static final String KNOWN_GOOD_URL =
+            "https://raw.githubusercontent.com/udarmolota/syxdroid/main/downloads/known_good.json";
+    /**
+     * 0.71.96 on the public branch: Linux depot manifest from 2026-12-21 (SteamDB), tested on the
+     * phone the same day. Before it 0.71.44, manifest 5390719181865005537 (2026-07-01).
+     */
+    private static final long KNOWN_GOOD_MANIFEST = 7074820973281092284L;
+    private static final String KNOWN_GOOD_VERSION = "0.71.96";
 
     private static final int MAX_DOWNLOAD_ATTEMPTS = 3;
     /** Re-tries of the first sign-in if the connection drops while the player approves it. */
@@ -78,8 +89,7 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
     }
 
     private final Context appContext;
-    private final String username;
-    private final String password;
+    private final SteamLogin login;
     private final Listener listener;
 
     private SteamClient steamClient;
@@ -91,8 +101,6 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
     private volatile boolean cancelled;
     private volatile boolean doneEmitted;
     private volatile Thread workerThread;
-    private String accountName;
-    private String refreshToken;                   // in memory only
     private int authAttempts;
     private int downloadAttempts;
     private volatile boolean downloadStarted;
@@ -100,8 +108,8 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
     private volatile boolean downloadCompleted;
     private volatile Throwable lastError;
 
-    public SteamGameDownloader(Context context, String username, String password, Listener listener) {
-        this(context, username, password, listener, null, null, null);
+    public SteamGameDownloader(Context context, SteamLogin login, Listener listener) {
+        this(context, login, listener, null, null, null);
     }
 
     /**
@@ -109,11 +117,10 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
      * mods folder of the instance named. Songs of Syx's Workshop files are not given to anonymous
      * accounts, so the player's sign-in is needed, as for the game.
      */
-    public SteamGameDownloader(Context context, String username, String password, Listener listener,
+    public SteamGameDownloader(Context context, SteamLogin login, Listener listener,
                                long[] modIds, String[] modTitles, String modInstance) {
         this.appContext = context.getApplicationContext();
-        this.username = username;
-        this.password = password;
+        this.login = login;
         this.listener = listener;
         this.modIds = modIds;
         this.modTitles = modTitles;
@@ -123,6 +130,45 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
     private final long[] modIds;
     private final String[] modTitles;
     private final String modInstance;
+    /** Game download: the build known to work in SyxDroid instead of Steam's newest. */
+    private boolean knownGood;
+
+    public SteamGameDownloader knownGoodBuild(boolean knownGood) {
+        this.knownGood = knownGood;
+        return this;
+    }
+
+    /** The Linux manifest known to work in SyxDroid: from GitHub, else built in. */
+    private long knownGoodManifest() {
+        java.net.HttpURLConnection conn = null;
+        try {
+            conn = (java.net.HttpURLConnection) new java.net.URL(KNOWN_GOOD_URL).openConnection();
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setUseCaches(false);
+            if (conn.getResponseCode() == java.net.HttpURLConnection.HTTP_OK) {
+                StringBuilder sb = new StringBuilder();
+                try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
+                        conn.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+                    for (String line; (line = r.readLine()) != null; ) sb.append(line).append('\n');
+                }
+                org.json.JSONObject o = new org.json.JSONObject(sb.toString()).getJSONObject("linux");
+                long gid = Long.parseUnsignedLong(o.getString("manifest"));
+                if (gid != 0L) {
+                    progress("Latest version tested with SyxDroid: " + o.optString("version", "?")
+                            + " (manifest " + Long.toUnsignedString(gid) + ")");
+                    return gid;
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "known-good list not fetched, using the built-in one", e);
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        progress("Latest version tested with SyxDroid: " + KNOWN_GOOD_VERSION + " (manifest "
+                + Long.toUnsignedString(KNOWN_GOOD_MANIFEST) + ", built in)");
+        return KNOWN_GOOD_MANIFEST;
+    }
     /** Workshop mode: the item being downloaded, for the overall percentage. */
     private volatile int modIndex;
 
@@ -259,28 +305,27 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
 
     private void onConnected(ConnectedCallback cb) {
         try {
-            if (refreshToken != null) {
-                progress("Reconnected. Logging on with the current session…");
-                logOnWithToken();
-                return;
+            // A remembered sign-in, or the token this download already got (a reconnect), logs on
+            // straight away; otherwise the password sign-in, approved in Steam Mobile.
+            if (login.hasToken()) {
+                progress("Connected. Logging in as '" + login.accountName() + "'…");
+            } else {
+                progress("Connected. Signing in as '" + login.accountName() + "'…");
+                authAttempts++;
             }
-            progress("Connected. Signing in as '" + username + "'…");
-            authAttempts++;
-            AuthSessionDetails details = new AuthSessionDetails();
-            details.username = username;
-            details.password = password;
-            details.persistentSession = false;          // ephemeral token, nothing stored
-            details.deviceFriendlyName = "SyxDroid";
-            details.authenticator = new PushAuthenticator();
-
-            CredentialsAuthSession session =
-                    new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
-            progress(appContext.getString(R.string.steam_approve_in_app));
-
-            AuthPollResult poll = session.pollingWaitForResult().get();
-            accountName = poll.getAccountName();
-            refreshToken = poll.getRefreshToken();
-            logOnWithToken();
+            LogOnDetails lod = login.logOnDetails(steamClient, new SteamLogin.Prompt() {
+                @Override
+                public CompletableFuture<String> requestSteamGuardCode(boolean wrong, String email) {
+                    return listener.requestSteamGuardCode(wrong, email);
+                }
+                @Override
+                public void onApprove() {
+                    progress(appContext.getString(R.string.steam_approve_in_app));
+                }
+            }, 149);
+            if (!running) return;
+            progress("Logging in…");
+            steamUser.logOn(lod);
         } catch (Throwable t) {
             Log.e(TAG, "Auth failed", t);
             // A CancellationException is the connection dropping while the player approved the
@@ -292,25 +337,16 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
                 progress("Sign-in interrupted by a connection drop, reconnecting (attempt "
                         + authAttempts + "/" + MAX_AUTH_ATTEMPTS + ")…");
             } else {
-                done(appContext.getString(R.string.steam_auth_failed, describe(t)), false);
+                done(appContext.getString(R.string.steam_auth_failed, SteamLogin.authError(t)), false);
                 running = false;
             }
         }
     }
 
-    private void logOnWithToken() {
-        LogOnDetails lod = new LogOnDetails();
-        lod.setUsername(accountName);
-        lod.setAccessToken(refreshToken);
-        lod.setLoginID(149);
-        progress("Logging in…");
-        steamUser.logOn(lod);
-    }
-
     private void onDisconnected(DisconnectedCallback cb) {
         Log.i(TAG, "Disconnected (userInitiated=" + cb.isUserInitiated() + ")");
         if (cb.isUserInitiated() || downloadCompleted || downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS
-                || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS)) {
+                || (!login.hasToken() && authAttempts >= MAX_AUTH_ATTEMPTS)) {
             running = false;
             if (!downloadCompleted && !cb.isUserInitiated()) {
                 done(appContext.getString(R.string.steam_connection_lost,
@@ -327,10 +363,13 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done(appContext.getString(R.string.steam_auth_failed, String.valueOf(cb.getResult())), false);
+            // A remembered sign-in Steam no longer takes is forgotten (SteamLogin.logonRejected).
+            done(login.logonRejected(cb.getResult()), false);
             running = false;
             return;
         }
+        String saved = login.logonSucceeded();   // "Remember": the sign-in saved, or why not
+        if (saved != null) progress(saved);
         progress("Logged on. Checking your games…");
     }
 
@@ -361,6 +400,8 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
             progress(appContext.getString(R.string.steam_resuming));
         progress("[attempt " + downloadAttempts + "] app " + SOS_APP_ID + ", depot " + SOS_LINUX_DEPOT
                 + ", branch " + BRANCH);
+        // The tested build, or Steam's newest (no manifest: the branch's current one).
+        List<Long> manifests = knownGood ? List.of(knownGoodManifest()) : List.of();
         try (DepotDownloader dd = new DepotDownloader(steamClient, licenseList, /* debug */ BuildConfig.DEBUG,
                 /* useLanCache */ false, DL_MAX_DOWNLOADS, DL_MAX_DECOMPRESS)) {
             dd.addListener(this);
@@ -377,7 +418,8 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
                     /* downloadAllLanguages */ false,
                     /* language */ "english",
                     /* lowViolence */ false,
-                    /* depot */ List.of(SOS_LINUX_DEPOT));         // newest manifest of the branch
+                    /* depot */ List.of(SOS_LINUX_DEPOT),
+                    /* manifest */ manifests);
             dd.add(item);
             dd.finishAdding();
             // getCompletion().get(), not awaitCompletion(): the latter ignores the interrupt cancel()
@@ -588,23 +630,5 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
             if (c.getMessage() != null) sb.append(": ").append(c.getMessage());
         }
         return sb.toString();
-    }
-
-    /** Approves through the Steam Mobile push when possible; otherwise asks for a Steam Guard code. */
-    private class PushAuthenticator implements IAuthenticator {
-        @Override
-        public CompletableFuture<Boolean> acceptDeviceConfirmation() {
-            return CompletableFuture.completedFuture(Boolean.TRUE);
-        }
-
-        @Override
-        public CompletableFuture<String> getDeviceCode(boolean previousCodeWasIncorrect) {
-            return listener.requestSteamGuardCode(previousCodeWasIncorrect, null);
-        }
-
-        @Override
-        public CompletableFuture<String> getEmailCode(String email, boolean previousCodeWasIncorrect) {
-            return listener.requestSteamGuardCode(previousCodeWasIncorrect, email);
-        }
     }
 }

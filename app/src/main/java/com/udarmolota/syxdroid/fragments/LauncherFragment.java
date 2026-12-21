@@ -483,6 +483,12 @@ public class LauncherFragment extends Fragment {
     }
 
     private void startGame(GameInstance gameInstance) {
+        // With "Count play time on Steam" on, the Steam sign-in comes first; its windows always
+        // offer to play without Steam.
+        SteamPlaytimeLaunch.start(this, () -> startGameActivity(gameInstance));
+    }
+
+    private void startGameActivity(GameInstance gameInstance) {
         Intent intent = new Intent(requireContext(), GameActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.putExtra(GameActivity.EXTRA_GAME_INSTANCE_NAME, gameInstance.getName());

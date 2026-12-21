@@ -40,6 +40,10 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
     private TextView modsTv;
 
     private EditText userEt, passEt;
+    private android.widget.CheckBox rememberCb;   // keep the Steam sign-in (SteamSessionStore)
+    private View savedRow;                        // shown in place of the fields when one is kept
+    private Button savedAccountBtn;
+    private android.widget.CompoundButton knownGoodSw;   // the build tested with SyxDroid, on by default
     private Button startBtn, cancelBtn;
     private LinearProgressIndicator progress;
     private TextView logTv;
@@ -55,6 +59,12 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         super.onViewCreated(v, savedInstanceState);
         userEt = v.findViewById(R.id.dl_user_et);
         passEt = v.findViewById(R.id.dl_pass_et);
+        rememberCb = v.findViewById(R.id.dl_remember_cb);
+        savedRow = v.findViewById(R.id.dl_saved_row);
+        savedAccountBtn = v.findViewById(R.id.dl_saved_account_btn);
+        savedAccountBtn.setOnClickListener(b -> showSavedAccount());
+        knownGoodSw = v.findViewById(R.id.dl_known_good_sw);
+        refreshLogin();
         startBtn = v.findViewById(R.id.dl_start_btn);
         cancelBtn = v.findViewById(R.id.dl_cancel_btn);
         progress = v.findViewById(R.id.dl_progress_lpi);
@@ -94,32 +104,80 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
     }
 
     private void start() {
-        String user = userEt.getText() == null ? "" : userEt.getText().toString().trim();
-        String pass = passEt.getText() == null ? "" : passEt.getText().toString();
-        if (user.isEmpty() || pass.isEmpty()) {
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setMessage(R.string.steam_need_credentials)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
-            return;
+        android.content.Context app = requireContext().getApplicationContext();
+        com.udarmolota.syxdroid.SteamLogin login = com.udarmolota.syxdroid.SteamLogin.saved(app);
+        if (login == null) {
+            String user = userEt.getText() == null ? "" : userEt.getText().toString().trim();
+            String pass = passEt.getText() == null ? "" : passEt.getText().toString();
+            if (user.isEmpty() || pass.isEmpty()) {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(R.string.steam_need_credentials)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+                return;
+            }
+            // Kept only with "Remember", and then only the token Steam gives, never the password.
+            login = com.udarmolota.syxdroid.SteamLogin.credentials(app, user, pass, rememberCb.isChecked());
+            // The password is handed over once and the field cleared: nothing keeps it on this page.
+            passEt.setText("");
         }
-        // The password is handed over once and the field cleared: nothing keeps it on this page.
-        passEt.setText("");
         logTv.setText("");
         if (modIds != null && modIds.length > 0) {
-            SteamDownloadState.get().startMods(requireContext(), user, pass, modIds, modTitles, modInstance);
+            SteamDownloadState.get().startMods(requireContext(), login, modIds, modTitles, modInstance);
             modIds = null;
             showModsBanner();
         } else {
-            SteamDownloadState.get().start(requireContext(), user, pass);
+            SteamDownloadState.get().start(requireContext(), login, knownGoodSw.isChecked());
         }
         progress.setVisibility(View.VISIBLE);
         progress.setIndeterminate(true);
         updateButtons();
     }
 
+    /** The sign-in fields, or the remembered account in their place. */
+    private void refreshLogin() {
+        if (savedRow == null) return;
+        com.udarmolota.syxdroid.SteamLogin saved =
+                com.udarmolota.syxdroid.SteamLogin.saved(requireContext().getApplicationContext());
+        int fields = saved == null ? View.VISIBLE : View.GONE;
+        View v = getView();
+        if (v != null) {
+            v.findViewById(R.id.dl_user_til).setVisibility(fields);
+            v.findViewById(R.id.dl_pass_til).setVisibility(fields);
+        }
+        rememberCb.setVisibility(fields);
+        if (saved != null) rememberCb.setChecked(false);
+        savedRow.setVisibility(saved == null ? View.GONE : View.VISIBLE);
+        savedAccountBtn.setText(saved == null ? "" : saved.accountName());
+    }
+
+    /** The remembered account: what is kept, and Forget (not one tap away on the screen). */
+    private void showSavedAccount() {
+        android.content.Context app = requireContext().getApplicationContext();
+        com.udarmolota.syxdroid.SteamLogin saved = com.udarmolota.syxdroid.SteamLogin.saved(app);
+        if (saved == null) { refreshLogin(); return; }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(saved.accountName())
+                .setMessage(getString(R.string.steam_session_account_info, saved.accountName()))
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(R.string.steam_session_forget, (d, w) -> {
+                    if (!com.udarmolota.syxdroid.SteamLogin.forget(app))
+                        android.widget.Toast.makeText(app, R.string.steam_session_forget_failed,
+                                android.widget.Toast.LENGTH_LONG).show();
+                    refreshLogin();
+                })
+                .show();
+    }
+
     private void showModsBanner() {
         if (modsTv == null) return;
+        // Mods are not game builds: the tested-build switch is only for the game download.
+        View v = getView();
+        if (v != null) {
+            int game = modIds != null && modIds.length > 0 ? View.GONE : View.VISIBLE;
+            v.findViewById(R.id.dl_known_good_sw).setVisibility(game);
+            v.findViewById(R.id.dl_known_good_hint).setVisibility(game);
+        }
         if (modIds != null && modIds.length > 0) {
             modsTv.setText(getString(R.string.steam_mods_banner, modIds.length, modInstance));
             modsTv.setVisibility(View.VISIBLE);
@@ -132,8 +190,12 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         boolean busy = SteamDownloadState.get().isDownloading();
         startBtn.setEnabled(!busy);
         cancelBtn.setEnabled(busy);
+        if (!busy) refreshLogin();   // a download that just ended may have saved or dropped the sign-in
         userEt.setEnabled(!busy);
         passEt.setEnabled(!busy);
+        rememberCb.setEnabled(!busy);
+        knownGoodSw.setEnabled(!busy);
+        savedAccountBtn.setEnabled(!busy);
         if (!busy) progress.setVisibility(View.GONE);
     }
 

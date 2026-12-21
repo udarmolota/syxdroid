@@ -702,4 +702,30 @@
     <string name="jvm_start_failed_title">The game could not start</string>
     <string name="jvm_start_failed_message">Java refused to start, most often because of a JVM argument in the instance settings. Java says:\n\n%1$s\n\nFix the JVM arguments in Settings → Advanced, or tap Reset to default there.</string>
     <string name="jvm_start_failed_no_reason">(no reason in native.log)</string>
+    <!-- Steam account: remembered sign-in and play time (ported from Zomdroid) -->
+    <string name="steam_account_menu">Steam account</string>
+    <string name="steam_session_remember">Remember Steam sign-in</string>
+    <string name="steam_session_account_label">Saved Steam account:</string>
+    <string name="steam_session_account_info">The Steam sign-in for %1$s is kept on this phone, encrypted, for downloads and play time. The password is never saved.</string>
+    <string name="steam_session_forget">Forget Steam sign-in</string>
+    <string name="steam_session_saved">Steam sign-in saved on this device.</string>
+    <string name="steam_session_save_failed">Signed in, but the sign-in was not saved.</string>
+    <string name="steam_session_forget_failed">Could not remove the saved Steam sign-in. Try again.</string>
+    <string name="steam_session_sign_in_again">The saved Steam sign-in is no longer available. Sign in again and confirm with Steam Guard.</string>
+    <string name="steam_account_remember_hint">To remember your Steam sign-in, tick “Remember Steam sign-in” when you download the game or when the game starts. SyxDroid then keeps an encrypted sign-in token on this phone; the password itself is never saved.</string>
+    <string name="steam_account_sign_in">Sign in</string>
+    <string name="steam_account_signed_in_label">Signed in:</string>
+    <string name="steam_account_signed_out">Not signed in</string>
+    <string name="steam_account_forget_confirm">Remove the saved Steam sign-in from this phone?</string>
+    <string name="steam_playtime_label">Count play time on Steam</string>
+    <string name="steam_playtime_hint">When you start the game, SyxDroid signs in to Steam first: with the remembered sign-in, or it asks for your login. While the game runs, Steam shows Songs of Syx as running and counts the hours. The sign-in window always lets you play without Steam.</string>
+    <string name="steam_playtime_signin_title">Steam sign-in</string>
+    <string name="steam_playtime_play_without">Play without Steam</string>
+    <string name="steam_playtime_step_connect">Connecting to Steam…</string>
+    <string name="steam_playtime_step_approve">Approve the sign-in in your Steam Mobile app…</string>
+    <string name="steam_playtime_failed">Steam sign-in failed: %1$s</string>
+    <string name="steam_playtime_keepalive">Signing in to Steam</string>
+    <string name="steam_field_required">Required</string>
+    <string name="steam_known_good">Latest version tested with SyxDroid</string>
+    <string name="steam_known_good_hint">Downloads the newest game version known to work in SyxDroid instead of Steam\'s newest, which may not be supported yet. Turn off to get Steam\'s newest.</string>
 </resources>

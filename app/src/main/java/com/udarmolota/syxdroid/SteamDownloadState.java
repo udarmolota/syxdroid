@@ -52,17 +52,21 @@ public final class SteamDownloadState implements SteamGameDownloader.Listener {
     public String getLastModsInstance() { return lastModsInstance; }
 
     /** Starts a download with these credentials; they go to the downloader and nowhere else. */
-    public void start(Context context, String username, String password) {
-        startDownload(context, username, password, null, null, null);
+    public void start(Context context, SteamLogin login, boolean knownGood) {
+        knownGoodNext = knownGood;
+        startDownload(context, login, null, null, null);
     }
+
+    /** The next game download takes the build tested with SyxDroid (SteamGameDownloader.knownGoodBuild). */
+    private boolean knownGoodNext;
 
     /** Workshop mode: these items into that instance's mods folder (see SteamGameDownloader). */
-    public void startMods(Context context, String username, String password,
+    public void startMods(Context context, SteamLogin login,
                           long[] ids, String[] titles, String instance) {
-        startDownload(context, username, password, ids, titles, instance);
+        startDownload(context, login, ids, titles, instance);
     }
 
-    private void startDownload(Context context, String username, String password,
+    private void startDownload(Context context, SteamLogin login,
                                long[] ids, String[] titles, String instance) {
         if (downloading) return;
         appCtx = context.getApplicationContext();
@@ -74,7 +78,9 @@ public final class SteamDownloadState implements SteamGameDownloader.Listener {
         lastZip = null;
         lastModsInstance = instance;
         DownloadKeepAliveService.start(appCtx, appCtx.getString(R.string.steam_notification));
-        SteamGameDownloader d = new SteamGameDownloader(appCtx, username, password, this, ids, titles, instance);
+        SteamGameDownloader d = new SteamGameDownloader(appCtx, login, this, ids, titles, instance)
+                .knownGoodBuild(ids == null && knownGoodNext);
+        knownGoodNext = false;
         active = d;
         new Thread(d, "syx-steam").start();
     }

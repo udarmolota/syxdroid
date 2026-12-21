@@ -20,6 +20,11 @@
             android:icon="@drawable/mt_icon_mods"
             app:showAsAction="never"/>
         <item
+            android:id="@+id/action_open_steam_account"
+            android:title="@string/steam_account_menu"
+            android:icon="@drawable/ic_steam"
+            app:showAsAction="never"/>
+        <item
             android:id="@+id/action_open_controls_editor"
             android:title="@string/nav_menu_controls_editor"
             android:icon="@drawable/ic_controls"
