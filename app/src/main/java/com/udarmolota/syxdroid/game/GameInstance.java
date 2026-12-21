@@ -168,8 +168,21 @@ public class GameInstance {
             }
         }
         String bootPrefix = bootJoiner.length() > 0 ? bootJoiner + ":" : "";
-        // Songs of Syx: the script jars of the mods that are on, as the game's own launcher adds them
+        // Songs of Syx: the game's own script jars in base/script (the tutorials) and the script jars
+        // of the mods that are on, as the game's own launcher adds them. base/script is read here,
+        // not only listed in the preset: 0.71.95 added 002_Tutorial.jar, and the game stopped at the
+        // main menu with ClassNotFoundException: jake.tutorial.third.TutorialScript (2026-12-21).
         if (com.udarmolota.syxdroid.SyxGame.PRESET_NAME.equals(getPresetName())) {
+            java.util.Set<String> listed = new java.util.HashSet<>(Arrays.asList(this.classPath));
+            java.io.File[] scripts = new java.io.File(getGamePath(), "base/script")
+                    .listFiles((dir, name) -> name.toLowerCase(java.util.Locale.ROOT).endsWith(".jar"));
+            if (scripts != null) {
+                Arrays.sort(scripts);
+                for (java.io.File jar : scripts) {
+                    String rel = "base/script/" + jar.getName();
+                    if (!listed.contains(rel)) jarsJoiner.add(rel);
+                }
+            }
             for (String jar : SyxMods.scriptJars(this)) jarsJoiner.add(jar);
         }
         jvmArgsList.add("-Djava.class.path=" + bootPrefix + String.join(":", this.classPath) + ":" + jarsJoiner);

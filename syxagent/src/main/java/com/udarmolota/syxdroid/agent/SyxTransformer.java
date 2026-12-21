@@ -184,23 +184,39 @@ final class SyxTransformer implements ClassFileTransformer {
         return writer.toByteArray();
     }
 
+    static final String PROBE_PROFILE = GPU_PROBE + "$OpenGlProfile";
+    private static final String SETTINGS_CTOR_DESC = "(Lsnake2d/SETTINGS;)V";
+
     /**
-     * snake2d.GraphicsCardGetter's no-argument constructor gets the body
-     * "super(); this.version = PROBE_TEXT;": no probe window, no glfwInit/glfwTerminate before the
-     * game's real window. Its "version" field must exist, or the class is left as it is.
+     * snake2d.GraphicsCardGetter opens a hidden window to learn the GPU before the game's real one,
+     * and our Android GLFW allows one window per process. Two forms of the class are known:
+     * <ul>
+     *   <li>up to 0.71.44: a no-argument constructor that opens the probe window and ends with
+     *       glfwTerminate; the game then calls glfwInit itself. The constructor becomes
+     *       "super(); this.version = PROBE_TEXT;".</li>
+     *   <li>0.71.95 on (2026-12-21): GraphicsCardGetter(SETTINGS) calls glfwInit, tries the OpenGL
+     *       profiles one by one in probe windows, keeps the glfw session and hands the profile that
+     *       worked to GraphicContext, which sets its window hints from it. The constructor becomes
+     *       "super(); glfwInit(); this.profile = OpenGlProfile.CORE; this.version = PROBE_TEXT;
+     *       this.capabilities = null;": CORE (3.3 core) is what the game asked for before, and what
+     *       MobileGlues gives; nothing outside the class reads capabilities.</li>
+     * </ul>
+     * Any other form is left as it is, and logged.
      */
     static byte[] skipProbeWindow(byte[] bytes) {
         ClassReader reader = new ClassReader(bytes);
-        final boolean[] hasVersionField = {false};
+        final java.util.Set<String> fields = new java.util.HashSet<>();
         reader.accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public org.objectweb.asm.FieldVisitor visitField(int access, String name, String desc, String sig, Object value) {
-                if (name.equals("version") && desc.equals(STRING_DESC) && (access & Opcodes.ACC_STATIC) == 0)
-                    hasVersionField[0] = true;
+                if ((access & Opcodes.ACC_STATIC) == 0) fields.add(name + ":" + desc);
                 return null;
             }
         }, ClassReader.SKIP_CODE);
-        if (!hasVersionField[0]) {
+        boolean hasVersion = fields.contains("version:" + STRING_DESC);
+        boolean newForm = hasVersion && fields.contains("profile:L" + PROBE_PROFILE + ";")
+                && fields.contains("capabilities:Lorg/lwjgl/opengl/GLCapabilities;");
+        if (!hasVersion) {
             System.out.println(SyxAgent.TAG + GPU_PROBE + ".version not found; probe window left as it is");
             return null;
         }
@@ -210,12 +226,24 @@ final class SyxTransformer implements ClassFileTransformer {
         reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
             @Override
             public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] exc) {
-                if (!(name.equals("<init>") && desc.equals("()V"))) return super.visitMethod(access, name, desc, sig, exc);
+                boolean target = name.equals("<init>") && desc.equals(newForm ? SETTINGS_CTOR_DESC : "()V");
+                if (!target) return super.visitMethod(access, name, desc, sig, exc);
                 replaced[0]++;
                 MethodVisitor mv = super.visitMethod(access, name, desc, sig, exc);
                 mv.visitCode();
                 mv.visitVarInsn(Opcodes.ALOAD, 0);
                 mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+                if (newForm) {
+                    // The probe was the one to start GLFW; the game's real window still needs it.
+                    mv.visitMethodInsn(Opcodes.INVOKESTATIC, "org/lwjgl/glfw/GLFW", "glfwInit", "()Z", false);
+                    mv.visitInsn(Opcodes.POP);
+                    mv.visitVarInsn(Opcodes.ALOAD, 0);
+                    mv.visitFieldInsn(Opcodes.GETSTATIC, PROBE_PROFILE, "CORE", "L" + PROBE_PROFILE + ";");
+                    mv.visitFieldInsn(Opcodes.PUTFIELD, GPU_PROBE, "profile", "L" + PROBE_PROFILE + ";");
+                    mv.visitVarInsn(Opcodes.ALOAD, 0);
+                    mv.visitInsn(Opcodes.ACONST_NULL);
+                    mv.visitFieldInsn(Opcodes.PUTFIELD, GPU_PROBE, "capabilities", "Lorg/lwjgl/opengl/GLCapabilities;");
+                }
                 mv.visitVarInsn(Opcodes.ALOAD, 0);
                 mv.visitLdcInsn(PROBE_TEXT);
                 mv.visitFieldInsn(Opcodes.PUTFIELD, GPU_PROBE, "version", STRING_DESC);
@@ -226,10 +254,12 @@ final class SyxTransformer implements ClassFileTransformer {
             }
         }, 0);
         if (replaced[0] == 0) {
-            System.out.println(SyxAgent.TAG + GPU_PROBE + "() not found; probe window left as it is");
+            System.out.println(SyxAgent.TAG + GPU_PROBE + (newForm ? "(SETTINGS)" : "()")
+                    + " not found; probe window left as it is");
             return null;
         }
-        System.out.println(SyxAgent.TAG + GPU_PROBE + ": probe window skipped");
+        System.out.println(SyxAgent.TAG + GPU_PROBE + ": probe window skipped"
+                + (newForm ? " (0.71.95+ form, OpenGL profile CORE)" : ""));
         return writer.toByteArray();
     }
 
