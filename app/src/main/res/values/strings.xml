@@ -728,4 +728,35 @@
     <string name="steam_field_required">Required</string>
     <string name="steam_known_good">Latest version tested with SyxDroid</string>
     <string name="steam_known_good_hint">Downloads the newest game version known to work in SyxDroid instead of Steam\'s newest, which may not be supported yet. Turn off to get Steam\'s newest.</string>
+    <string name="steam_already_downloaded">This version is already downloaded: %1$s. Create an instance from it now, or later with + on the Home page.</string>
+    <!-- Steam Cloud saves (ported from RimDroid) -->
+    <string name="cloud_saves_title">Steam Cloud saves</string>
+    <string name="cloud_saves_hint">If you also play Songs of Syx on a PC through Steam, your saves are synced to Steam Cloud. Here you can get them onto the phone, or send the phone\'s saves up so your PC picks them up.\n\nSigning in is confirmed in the Steam Mobile app with Steam Guard turned on. The password goes straight to Steam and is never stored here.</string>
+    <string name="cloud_saves_instance">Saves of this instance</string>
+    <string name="cloud_saves_choose_instance">— Choose an instance —</string>
+    <string name="cloud_saves_choose_instance_first">Choose an instance first</string>
+    <string name="cloud_saves_no_instances">No instances yet</string>
+    <string name="cloud_saves_need_login">Enter your Steam login and password</string>
+    <string name="cloud_saves_dir_pull">From the cloud</string>
+    <string name="cloud_saves_dir_push">To the cloud</string>
+    <string name="cloud_saves_pull">Get saves from Steam Cloud</string>
+    <string name="cloud_saves_push">Send saves to Steam Cloud</string>
+    <string name="cloud_saves_pull_note">Everything in the cloud that differs from this instance is downloaded first, then copied in. Where a file of the same name is here already, you choose which one to keep.</string>
+    <string name="cloud_saves_push_note">Saves the cloud does not have yet are sent straight away. Anything that would replace a file already up there is listed first, so you can decide. Close the game before sending.</string>
+    <string name="cloud_saves_log_placed">Copied in: %1$s</string>
+    <string name="cloud_saves_log_kept">Kept the copy on this phone: %1$s</string>
+    <string name="cloud_saves_place_done">Done: %1$d copied in, %2$d left as they were.</string>
+    <string name="cloud_saves_clash_title">%1$s is here already</string>
+    <string name="cloud_saves_clash_msg">On this phone: %1$s\nIn the cloud: %2$s\n\n%3$s</string>
+    <string name="cloud_saves_clash_cloud_newer">The cloud copy is newer.</string>
+    <string name="cloud_saves_clash_local_newer">The copy on this phone is newer.</string>
+    <string name="cloud_saves_clash_replace">Use the cloud one</string>
+    <string name="cloud_saves_clash_keep">Keep mine</string>
+    <string name="cloud_saves_clash_in_cloud">in the cloud: %1$s</string>
+    <string name="cloud_saves_clash_on_phone">on this phone: %1$s</string>
+    <string name="cloud_saves_push_confirm_title">Send saves to the cloud?</string>
+    <string name="cloud_saves_push_confirm_replace">These files are in the cloud already. Tap \"Replace them\" to overwrite them with this phone\'s versions (your PC loads these next), or \"Only send new ones\" to keep the cloud versions:\n%1$s\n\nMake sure the game is closed on both devices.</string>
+    <string name="cloud_saves_push_replace">Replace them</string>
+    <string name="cloud_saves_push_only_new">Only send new ones</string>
+    <string name="cloud_saves_keepalive">Syncing saves with Steam</string>
 </resources>

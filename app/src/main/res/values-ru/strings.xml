@@ -699,4 +699,35 @@
     <string name="steam_field_required">Обязательное поле</string>
     <string name="steam_known_good">Последняя версия, проверенная с SyxDroid</string>
     <string name="steam_known_good_hint">Скачивается новейшая версия игры, которая точно работает в SyxDroid, а не самая новая в Steam — она может ещё не поддерживаться. Выключите, чтобы скачать самую новую из Steam.</string>
+    <string name="steam_already_downloaded">Эта версия уже скачана: %1$s. Создайте из неё экземпляр сейчас или позже кнопкой + на главной странице.</string>
+    <!-- Облачные сохранения Steam (из RimDroid) -->
+    <string name="cloud_saves_title">Сохранения в Steam Cloud</string>
+    <string name="cloud_saves_hint">Если вы играете в Songs of Syx ещё и на ПК через Steam, ваши сохранения синхронизируются в Steam Cloud. Здесь их можно забрать на телефон или отправить сохранения с телефона в облако, чтобы их подхватил ПК.\n\nВход подтверждается в приложении Steam Mobile с включённым Steam Guard. Пароль уходит напрямую в Steam и здесь не хранится.</string>
+    <string name="cloud_saves_instance">Сохранения экземпляра</string>
+    <string name="cloud_saves_choose_instance">— Выберите экземпляр —</string>
+    <string name="cloud_saves_choose_instance_first">Сначала выберите экземпляр</string>
+    <string name="cloud_saves_no_instances">Экземпляров пока нет</string>
+    <string name="cloud_saves_need_login">Введите логин и пароль Steam</string>
+    <string name="cloud_saves_dir_pull">Из облака</string>
+    <string name="cloud_saves_dir_push">В облако</string>
+    <string name="cloud_saves_pull">Забрать сохранения из Steam Cloud</string>
+    <string name="cloud_saves_push">Отправить сохранения в Steam Cloud</string>
+    <string name="cloud_saves_pull_note">Сначала скачивается всё, что в облаке отличается от этого экземпляра, потом копируется в него. Если файл с таким именем здесь уже есть, вы выберете, какой оставить.</string>
+    <string name="cloud_saves_push_note">Сохранения, которых в облаке ещё нет, отправляются сразу. Те, что заменили бы файлы в облаке, сначала показываются списком, и вы решаете. Перед отправкой закройте игру.</string>
+    <string name="cloud_saves_log_placed">Скопирован: %1$s</string>
+    <string name="cloud_saves_log_kept">Оставлен файл с телефона: %1$s</string>
+    <string name="cloud_saves_place_done">Готово: скопировано %1$d, оставлено без изменений %2$d.</string>
+    <string name="cloud_saves_clash_title">%1$s уже есть</string>
+    <string name="cloud_saves_clash_msg">На телефоне: %1$s\nВ облаке: %2$s\n\n%3$s</string>
+    <string name="cloud_saves_clash_cloud_newer">Копия в облаке новее.</string>
+    <string name="cloud_saves_clash_local_newer">Копия на телефоне новее.</string>
+    <string name="cloud_saves_clash_replace">Взять из облака</string>
+    <string name="cloud_saves_clash_keep">Оставить свой</string>
+    <string name="cloud_saves_clash_in_cloud">в облаке: %1$s</string>
+    <string name="cloud_saves_clash_on_phone">на телефоне: %1$s</string>
+    <string name="cloud_saves_push_confirm_title">Отправить сохранения в облако?</string>
+    <string name="cloud_saves_push_confirm_replace">Эти файлы уже есть в облаке. «Заменить» перезапишет их версиями с телефона (ПК загрузит именно их), «Только новые» оставит в облаке как есть:\n%1$s\n\nУбедитесь, что игра закрыта на обоих устройствах.</string>
+    <string name="cloud_saves_push_replace">Заменить</string>
+    <string name="cloud_saves_push_only_new">Только новые</string>
+    <string name="cloud_saves_keepalive">Синхронизация сохранений со Steam</string>
 </resources>

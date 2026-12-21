@@ -132,6 +132,45 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
     private final String modInstance;
     /** Game download: the build known to work in SyxDroid instead of Steam's newest. */
     private boolean knownGood;
+    /** The manifest this download takes (0: the branch's newest, unknown); names the zip. */
+    private volatile long targetManifest;
+
+    /** The manifest the public branch serves now (app info, PICS), 0 when it cannot be read. */
+    private long manifestOnBranch() {
+        try {
+            in.dragonbra.javasteam.steam.handlers.steamapps.SteamApps apps =
+                    steamClient.getHandler(in.dragonbra.javasteam.steam.handlers.steamapps.SteamApps.class);
+            long token = 0L;
+            try {
+                in.dragonbra.javasteam.steam.handlers.steamapps.callback.PICSTokensCallback tk =
+                        apps.picsGetAccessTokens(List.of(SOS_APP_ID), List.of())
+                                .toFuture().get(30, java.util.concurrent.TimeUnit.SECONDS);
+                Long t = tk.getAppTokens().get(SOS_APP_ID);
+                if (t != null) token = t;
+            } catch (Throwable ignored) { /* try without a token */ }
+            in.dragonbra.javasteam.types.AsyncJobMultiple.ResultSet<
+                    in.dragonbra.javasteam.steam.handlers.steamapps.callback.PICSProductInfoCallback> rs =
+                    apps.picsGetProductInfo(
+                            List.of(new in.dragonbra.javasteam.steam.handlers.steamapps.PICSRequest(SOS_APP_ID, token)),
+                            List.of()).toFuture().get(60, java.util.concurrent.TimeUnit.SECONDS);
+            for (in.dragonbra.javasteam.steam.handlers.steamapps.callback.PICSProductInfoCallback cb : rs.getResults()) {
+                in.dragonbra.javasteam.steam.handlers.steamapps.PICSProductInfo app = cb.getApps().get(SOS_APP_ID);
+                if (app == null) continue;
+                in.dragonbra.javasteam.types.KeyValue m = app.getKeyValues().get("depots")
+                        .get(String.valueOf(SOS_LINUX_DEPOT)).get("manifests").get(BRANCH);
+                String gid = m.get("gid").asString();             // manifests/<branch>/gid
+                if (gid == null || gid.isEmpty()) gid = m.asString();   // older layout: manifests/<branch> = gid
+                if (gid != null && !gid.isEmpty()) {
+                    long value = Long.parseUnsignedLong(gid.trim());
+                    progress("Steam's newest build: manifest " + Long.toUnsignedString(value));
+                    return value;
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "PICS manifest lookup failed", t);
+        }
+        return 0L;
+    }
 
     public SteamGameDownloader knownGoodBuild(boolean knownGood) {
         this.knownGood = knownGood;
@@ -400,8 +439,23 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
             progress(appContext.getString(R.string.steam_resuming));
         progress("[attempt " + downloadAttempts + "] app " + SOS_APP_ID + ", depot " + SOS_LINUX_DEPOT
                 + ", branch " + BRANCH);
-        // The tested build, or Steam's newest (no manifest: the branch's current one).
-        List<Long> manifests = knownGood ? List.of(knownGoodManifest()) : List.of();
+        // Which build, named before a byte is fetched (as in RimDroid): the tested one, or the one
+        // the public branch serves now. Its zip carries the manifest in its name, so a build already
+        // in Download/SyxDroid is caught here instead of being downloaded again.
+        long gid = knownGood ? knownGoodManifest() : manifestOnBranch();
+        targetManifest = gid;
+        if (gid != 0L && downloadAttempts == 1) {
+            android.net.Uri have = DownloadsZip.find(appContext, "_" + Long.toUnsignedString(gid) + ".zip");
+            if (have != null) {
+                String haveName = DownloadsZip.displayName(appContext, have);
+                long haveSize = DownloadsZip.size(appContext, have);
+                listener.onGameZip(have, haveName, haveSize);
+                finish(appContext.getString(R.string.steam_already_downloaded,
+                        DownloadsZip.FOLDER + "/" + haveName), true);
+                return;
+            }
+        }
+        List<Long> manifests = gid != 0L ? List.of(gid) : List.of();
         try (DepotDownloader dd = new DepotDownloader(steamClient, licenseList, /* debug */ BuildConfig.DEBUG,
                 /* useLanCache */ false, DL_MAX_DOWNLOADS, DL_MAX_DECOMPRESS)) {
             dd.addListener(this);
@@ -466,8 +520,14 @@ public class SteamGameDownloader implements Runnable, IDownloadListener {
                 return;
             }
             progress(appContext.getString(R.string.steam_packing));
-            String name = "SongsOfSyx_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmm",
-                    java.util.Locale.US).format(new java.util.Date()) + ".zip";
+            // "SongsOfSyx_0.71.96_<manifest>.zip": the game version for the player, the manifest for
+            // the already-downloaded check above.
+            com.udarmolota.syxdroid.game.SyxGameVersion version =
+                    com.udarmolota.syxdroid.game.SyxGameVersion.ofJar(new File(work, GAME_JAR));
+            String name = "SongsOfSyx_" + (version != null ? version.toString() : "unknown")
+                    + (targetManifest != 0L ? "_" + Long.toUnsignedString(targetManifest)
+                    : "_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.US)
+                            .format(new java.util.Date())) + ".zip";
             android.net.Uri zip = DownloadsZip.write(appContext, name, work, new String[]{GAME_JAR, BASE_DIR},
                     (done, total) -> listener.onPercent(total > 0 ? (int) (done * 100 / total) : 0));
             long size = DownloadsZip.size(appContext, zip);

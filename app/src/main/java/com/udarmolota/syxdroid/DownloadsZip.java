@@ -125,6 +125,27 @@ public final class DownloadsZip {
         return null;
     }
 
+    /**
+     * A zip in Download/SyxDroid whose name ends with {@code suffix} (a game build's
+     * "_&lt;manifest&gt;.zip"), or null. Only the zips this app saved are visible to it: one saved before
+     * the app was reinstalled is not found, and is simply downloaded again.
+     */
+    @androidx.annotation.Nullable
+    public static Uri find(@NonNull Context context, @NonNull String suffix) {
+        String[] projection = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME};
+        String where = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND "
+                + MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ? AND "
+                + MediaStore.MediaColumns.IS_PENDING + " = 0";
+        String[] args = {Environment.DIRECTORY_DOWNLOADS + "/SyxDroid%", "%" + suffix};
+        try (Cursor c = context.getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                projection, where, args, MediaStore.MediaColumns.DATE_ADDED + " DESC")) {
+            if (c != null && c.moveToFirst()) {
+                return android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0));
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
     /** The size of a zip written above, or -1. */
     public static long size(@NonNull Context context, @NonNull Uri uri) {
         try (Cursor c = context.getContentResolver().query(uri, new String[]{OpenableColumns.SIZE}, null, null, null)) {

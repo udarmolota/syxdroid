@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The side menu, in groups; NavigationView draws a divider between groups:
+     instance and settings | Steam online | controls | bug report. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <group android:id="@+id/group_controls" android:checkableBehavior="none">
+    <group android:id="@+id/group_instance" android:checkableBehavior="none">
         <!-- New instance first, as in RimDroid -->
         <item
             android:id="@+id/action_new_instance"
@@ -19,14 +21,30 @@
             android:title="@string/nav_mods"
             android:icon="@drawable/mt_icon_mods"
             app:showAsAction="never"/>
+    </group>
+
+    <group android:id="@+id/group_steam" android:checkableBehavior="none">
         <item
             android:id="@+id/action_open_steam_account"
             android:title="@string/steam_account_menu"
             android:icon="@drawable/ic_steam"
             app:showAsAction="never"/>
         <item
+            android:id="@+id/action_open_cloud_saves"
+            android:title="@string/cloud_saves_title"
+            android:icon="@drawable/ic_steam"
+            app:showAsAction="never"/>
+    </group>
+
+    <group android:id="@+id/group_controls" android:checkableBehavior="none">
+        <item
             android:id="@+id/action_open_controls_editor"
             android:title="@string/nav_menu_controls_editor"
+            android:icon="@drawable/ic_controls"
+            app:showAsAction="never"/>
+        <item
+            android:id="@+id/action_install_controls"
+            android:title="@string/menu_install_controls"
             android:icon="@drawable/ic_controls"
             app:showAsAction="never"/>
         <!-- Hidden: Songs of Syx has no gamepad support of its own (no joystick code at all), so
@@ -40,11 +58,6 @@
     </group>
 
     <group android:id="@+id/group_files" android:checkableBehavior="none">
-        <item
-            android:id="@+id/action_install_controls"
-            android:title="@string/menu_install_controls"
-            android:icon="@drawable/ic_controls"
-            app:showAsAction="never"/>
         <!-- "Export log" is part of Report a bug now: one screen, by email or saved to a file -->
         <item
             android:id="@+id/action_bug_report"
@@ -54,6 +67,5 @@
     </group>
 
     <!-- Wiki / Donate / Reddit / Version moved to the bottom icon row in activity_launcher.xml -->
-
 
 </menu>

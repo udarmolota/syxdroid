@@ -44,7 +44,12 @@ public final class SyxGameVersion {
     /** The version of this instance's game, or null when its jar cannot be read. */
     @Nullable
     public static SyxGameVersion of(GameInstance gi) {
-        File jar = new File(gi.getGamePath(), JAR);
+        return ofJar(new File(gi.getGamePath(), JAR));
+    }
+
+    /** The version of the game in this SongsOfSyx.jar, or null when it cannot be read. */
+    @Nullable
+    public static SyxGameVersion ofJar(File jar) {
         if (!jar.isFile()) return null;
         String key = jar.getAbsolutePath() + "@" + jar.lastModified() + "/" + jar.length();
         synchronized (CACHE) {

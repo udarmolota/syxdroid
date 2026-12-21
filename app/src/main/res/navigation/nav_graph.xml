@@ -38,6 +38,9 @@
     <action
         android:id="@+id/action_open_steam_account"
         app:destination="@id/steam_account_fragment" />
+    <action
+        android:id="@+id/action_open_cloud_saves"
+        app:destination="@id/cloud_saves_fragment" />
     <!-- The Workshop hands its queue to the Game page, which signs in to Steam and downloads -->
     <action
         android:id="@+id/action_download_mods"
@@ -62,6 +65,13 @@
         android:name="com.udarmolota.syxdroid.fragments.ModsFragment"
         android:label="@string/nav_mods"
         tools:layout="@layout/fragment_mods" />
+
+    <!-- Steam Cloud saves (ported from RimDroid) -->
+    <fragment
+        android:id="@+id/cloud_saves_fragment"
+        android:name="com.udarmolota.syxdroid.fragments.CloudSavesFragment"
+        android:label="@string/cloud_saves_title"
+        tools:layout="@layout/fragment_cloud_saves" />
 
     <!-- Steam account: the remembered sign-in and play time (ported from Zomdroid) -->
     <fragment
