@@ -730,4 +730,6 @@
     <string name="cloud_saves_push_replace">Заменить</string>
     <string name="cloud_saves_push_only_new">Только новые</string>
     <string name="cloud_saves_keepalive">Синхронизация сохранений со Steam</string>
+    <string name="transfer_choose_instance">— Выберите экземпляр —</string>
+    <string name="transfer_choose_instance_first">Сначала выберите экземпляр</string>
 </resources>

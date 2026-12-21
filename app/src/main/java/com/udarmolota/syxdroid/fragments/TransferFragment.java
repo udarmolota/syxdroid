@@ -52,6 +52,8 @@ public class TransferFragment extends Fragment {
     private int pending = NONE;
     private static final String STATE_INSTANCE = "instance";
     private android.widget.Spinner spInstance;
+    /** Row 0 of the picker is "Choose an instance" (more than one instance). */
+    private boolean promptRow;
     private final java.util.List<GameInstance> instances = new java.util.ArrayList<>();
     /** The instance an import or export in flight belongs to; kept across a recreation. */
     private String pendingInstance;
@@ -80,6 +82,10 @@ public class TransferFragment extends Fragment {
         instances.addAll(GameInstanceManager.requireSingleton().getInstances());
         java.util.List<String> names = new java.util.ArrayList<>();
         if (instances.isEmpty()) names.add(getString(R.string.no_instances));
+        // With more than one instance nothing is preselected (2026-12-21): a preselected first one
+        // invites importing into, or overwriting, the wrong game without a look at the picker.
+        promptRow = instances.size() > 1;
+        if (promptRow) names.add(getString(R.string.transfer_choose_instance));
         for (GameInstance gi : instances) names.add(gi.getName());
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(
                 requireContext(), android.R.layout.simple_spinner_item, names);
@@ -105,7 +111,11 @@ public class TransferFragment extends Fragment {
     /** The picked instance, or null (with a message) when there is none or it has no game yet. */
     @Nullable
     private GameInstance gameOrToast() {
-        int i = spInstance == null ? -1 : spInstance.getSelectedItemPosition();
+        int i = spInstance == null ? -1 : spInstance.getSelectedItemPosition() - (promptRow ? 1 : 0);
+        if (promptRow && i < 0) {
+            Toast.makeText(requireContext(), R.string.transfer_choose_instance_first, Toast.LENGTH_SHORT).show();
+            return null;
+        }
         GameInstance gi = (i >= 0 && i < instances.size()) ? instances.get(i) : null;
         if (gi == null || !gi.hasGameFiles()) {
             Toast.makeText(requireContext(), R.string.syx_transfer_no_game, Toast.LENGTH_LONG).show();

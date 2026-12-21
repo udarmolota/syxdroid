@@ -759,4 +759,6 @@
     <string name="cloud_saves_push_replace">Replace them</string>
     <string name="cloud_saves_push_only_new">Only send new ones</string>
     <string name="cloud_saves_keepalive">Syncing saves with Steam</string>
+    <string name="transfer_choose_instance">— Choose an instance —</string>
+    <string name="transfer_choose_instance_first">Choose an instance first</string>
 </resources>
