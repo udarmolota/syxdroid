@@ -761,4 +761,20 @@
     <string name="cloud_saves_keepalive">Syncing saves with Steam</string>
     <string name="transfer_choose_instance">— Choose an instance —</string>
     <string name="transfer_choose_instance_first">Choose an instance first</string>
+    <!-- The game from GOG (ported from PriDroid) -->
+    <string name="nav_gog">Download from GOG</string>
+    <string name="gog_login_note">Sign in with your GOG e-mail and password. Signing in through a linked account does not complete inside an app: if that is how you normally log in, set a GOG password first (gog.com → Sign in → Password reset). The password goes only to GOG.</string>
+    <string name="gog_login_finishing">Completing sign-in…</string>
+    <string name="gog_login_ok">Signed in to GOG</string>
+    <string name="gog_login_failed">Sign-in failed: %1$s</string>
+    <string name="gog_sign_out">Sign out</string>
+    <string name="gog_download_game">Download Songs of Syx</string>
+    <string name="gog_notification">Downloading Songs of Syx from GOG</string>
+    <string name="gog_reading_library">Looking for Songs of Syx in your GOG library…</string>
+    <string name="gog_not_owned">This GOG account has no Linux installer of Songs of Syx. Is the game on this account?</string>
+    <string name="gog_downloading_installer">Downloading %1$s (%2$s)…</string>
+    <string name="gog_unpacking">Unpacking the game…</string>
+    <string name="gog_failed">The GOG download failed: %1$s. Tap Download again to continue where it stopped.</string>
+    <string name="gog_disclaimer_title">Disclaimer</string>
+    <string name="gog_disclaimer_text">SyxDroid never sees your password: you type it on GOG\'s own page. The access token is kept in memory only and is gone when the app closes; the sign-in cookies stay in this app\'s private storage so you are not asked every time, and signing out clears both. SyxDroid downloads only the game you own and saves it on your phone; it shares nothing.</string>
 </resources>

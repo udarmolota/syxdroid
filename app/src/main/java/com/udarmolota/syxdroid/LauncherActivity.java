@@ -154,6 +154,10 @@ public class LauncherActivity extends AppCompatActivity {
                 binding.drawerLayout.close();
                 navController.navigate(R.id.action_open_mods);
                 return true;
+            } else if (item.getItemId() == R.id.action_open_gog) {
+                binding.drawerLayout.close();
+                navController.navigate(R.id.action_open_gog);
+                return true;
             } else if (item.getItemId() == R.id.action_open_cloud_saves) {
                 binding.drawerLayout.close();
                 navController.navigate(R.id.action_open_cloud_saves);

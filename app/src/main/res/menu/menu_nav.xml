@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The side menu, in groups; NavigationView draws a divider between groups:
-     instance and settings | Steam online | controls | bug report. -->
+     instance and settings | Steam online and GOG | controls | bug report. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -33,6 +33,11 @@
             android:id="@+id/action_open_cloud_saves"
             android:title="@string/cloud_saves_title"
             android:icon="@drawable/ic_steam"
+            app:showAsAction="never"/>
+        <item
+            android:id="@+id/action_open_gog"
+            android:title="@string/nav_gog"
+            android:icon="@drawable/ic_gog"
             app:showAsAction="never"/>
     </group>
 

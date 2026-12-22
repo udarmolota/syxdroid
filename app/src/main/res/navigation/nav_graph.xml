@@ -41,6 +41,9 @@
     <action
         android:id="@+id/action_open_cloud_saves"
         app:destination="@id/cloud_saves_fragment" />
+    <action
+        android:id="@+id/action_open_gog"
+        app:destination="@id/gog_fragment" />
     <!-- The Workshop hands its queue to the Game page, which signs in to Steam and downloads -->
     <action
         android:id="@+id/action_download_mods"
@@ -65,6 +68,13 @@
         android:name="com.udarmolota.syxdroid.fragments.ModsFragment"
         android:label="@string/nav_mods"
         tools:layout="@layout/fragment_mods" />
+
+    <!-- The game from GOG (ported from PriDroid) -->
+    <fragment
+        android:id="@+id/gog_fragment"
+        android:name="com.udarmolota.syxdroid.fragments.GogFragment"
+        android:label="@string/nav_gog"
+        tools:layout="@layout/fragment_gog" />
 
     <!-- Steam Cloud saves (ported from RimDroid) -->
     <fragment

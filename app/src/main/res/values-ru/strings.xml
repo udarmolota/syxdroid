@@ -732,4 +732,20 @@
     <string name="cloud_saves_keepalive">Синхронизация сохранений со Steam</string>
     <string name="transfer_choose_instance">— Выберите экземпляр —</string>
     <string name="transfer_choose_instance_first">Сначала выберите экземпляр</string>
+    <!-- Игра из GOG (из PriDroid) -->
+    <string name="nav_gog">Скачать из GOG</string>
+    <string name="gog_login_note">Войдите по почте и паролю GOG. Вход через привязанный аккаунт внутри приложения не завершается: если вы обычно входите так, сначала задайте пароль GOG (gog.com → Вход → Сброс пароля). Пароль уходит только в GOG.</string>
+    <string name="gog_login_finishing">Завершаем вход…</string>
+    <string name="gog_login_ok">Вы вошли в GOG</string>
+    <string name="gog_login_failed">Не удалось войти: %1$s</string>
+    <string name="gog_sign_out">Выйти</string>
+    <string name="gog_download_game">Скачать Songs of Syx</string>
+    <string name="gog_notification">Скачиваю Songs of Syx из GOG</string>
+    <string name="gog_reading_library">Ищу Songs of Syx в вашей библиотеке GOG…</string>
+    <string name="gog_not_owned">В этом аккаунте GOG нет Linux-установщика Songs of Syx. Игра точно на этом аккаунте?</string>
+    <string name="gog_downloading_installer">Скачиваю %1$s (%2$s)…</string>
+    <string name="gog_unpacking">Распаковываю игру…</string>
+    <string name="gog_failed">Загрузка из GOG не удалась: %1$s. Нажмите «Скачать» ещё раз, чтобы продолжить с того же места.</string>
+    <string name="gog_disclaimer_title">Отказ от ответственности</string>
+    <string name="gog_disclaimer_text">SyxDroid не видит ваш пароль: вы вводите его на странице самого GOG. Токен доступа хранится только в памяти и исчезает при закрытии приложения; куки входа остаются в его закрытом хранилище, чтобы не спрашивать каждый раз, а выход из аккаунта стирает и то и другое. SyxDroid скачивает только вашу игру и сохраняет её у вас на телефоне; никуда ничего не передаёт.</string>
 </resources>
